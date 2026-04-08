@@ -12,7 +12,9 @@ import {
   AlertCircle,
   Menu,
   HelpCircle,
-  Terminal
+  Terminal,
+  Activity,
+  History
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,8 +28,18 @@ const sidebarItems = [
   { name: "How It Works", href: "/how-it-works", icon: HelpCircle },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  stats?: {
+    login_count: number;
+    active_minutes: number;
+  };
+}
+
+export function Sidebar({ stats }: SidebarProps) {
   const pathname = usePathname();
+
+  const activeHours = stats ? Math.floor(stats.active_minutes / 60) : 0;
+  const activeMins = stats ? stats.active_minutes % 60 : 0;
 
   return (
     <div className="flex h-screen w-64 flex-col border-r border-aegis-border bg-aegis-navy/50 backdrop-blur-xl">
@@ -64,9 +76,42 @@ export function Sidebar() {
         })}
       </div>
 
+      {/* User Engagement Stats */}
+      {stats && (
+        <div className="mx-3 mb-6 p-4 rounded-xl bg-aegis-surface border border-aegis-border/50 space-y-3">
+          <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+            <Activity className="h-3 w-3 text-aegis-cyan" />
+            OPERATOR STATS
+          </div>
+          <div className="space-y-2">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Logins:</span>
+              <span className="text-white font-mono font-bold">{stats.login_count}</span>
+            </div>
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Active Time:</span>
+              <span className="text-white font-mono font-bold">
+                {activeHours > 0 ? `${activeHours}h ` : ""}{activeMins}m
+              </span>
+            </div>
+          </div>
+          <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1">
+             <motion.div 
+               initial={{ width: 0 }}
+               animate={{ width: `${Math.min(100, (stats.active_minutes / 60) * 10)}%` }}
+               className="h-full bg-aegis-cyan" 
+             />
+          </div>
+        </div>
+      )}
+
       <div className="border-t border-aegis-border p-4">
         <Button
           variant="ghost"
+          onClick={() => {
+             localStorage.clear();
+             window.location.href = "/";
+          }}
           className="w-full justify-start gap-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           <LogOut className="h-4 w-4" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlertTriangle, ShieldCheck, ShieldAlert, Info, ArrowUpRight } from "lucide-react";
+import { TriangleAlert, ShieldCheck, ShieldAlert, Info, ArrowUpRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,7 +45,7 @@ export function ScannerResults({ data }: ScannerResultsProps) {
   const getSeverityIcon = (sev: string) => {
     switch (sev) {
       case "low": return <Info className="h-4 w-4 text-aegis-cyan" />;
-      case "medium": return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+      case "medium": return <TriangleAlert className="h-4 w-4 text-amber-500" />;
       case "high": return <ShieldAlert className="h-4 w-4 text-orange-500" />;
       case "critical": return <ShieldAlert className="h-4 w-4 text-destructive" />;
       default: return <Info className="h-4 w-4" />;

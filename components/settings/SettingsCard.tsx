@@ -9,7 +9,7 @@ interface SettingsCardProps {
   title: string;
   description?: string;
   children: ReactNode;
-  icon?: any;
+  icon?: React.ElementType;
   danger?: boolean;
 }
 

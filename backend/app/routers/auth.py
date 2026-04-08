@@ -64,4 +64,27 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
+
+    # Increment login count
+    user_service.increment_login_count(db, user.email)
+
     return {"access_token": access_token, "token_type": "bearer"}
+
+@router.get("/status", response_model=UserSchema)
+def get_user_status(email: str, db: Session = Depends(get_db)):
+    """
+    Simpler version for demo context - fetches user stats by email.
+    In production, this would use a JWT token and a get_current_user dependency.
+    """
+    user = user_service.get_user_by_email(db, email=email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+@router.post("/heartbeat")
+def record_heartbeat(email: str, db: Session = Depends(get_db)):
+    """
+    Increments active minutes for the user.
+    """
+    user_service.update_active_time(db, email=email)
+    return {"status": "success"}

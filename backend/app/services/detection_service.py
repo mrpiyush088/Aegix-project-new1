@@ -11,12 +11,26 @@ def generate_api_key(db: Session, user_id: int) -> str:
     db.refresh(db_key)
     return raw_key
 
-def process_event(db: Session, api_key: str, event_type: str, ip_address: str, event_metadata: dict = None) -> tuple[int, bool]:
+def process_event(
+    db: Session, 
+    api_key: str, 
+    event_type: str, 
+    ip_address: str, 
+    website_name: str = None,
+    user_email: str = None,
+    attempt_number: int = 1,
+    status: str = None,
+    event_metadata: dict = None
+) -> tuple[int, bool]:
     # 1. Save Event
     new_event = models.Event(
         api_key=api_key,
         event_type=event_type,
         ip_address=ip_address,
+        website_name=website_name,
+        user_email=user_email,
+        attempt_number=attempt_number,
+        status=status,
         event_metadata=event_metadata
     )
     db.add(new_event)
@@ -59,3 +73,35 @@ def unblock_ip(db: Session, ip_address: str) -> bool:
         db.delete(r)
     db.commit()
     return True
+
+def get_recent_events(db: Session, limit: int = 50):
+    return db.query(models.Event).order_by(models.Event.created_at.desc()).limit(limit).all()
+
+def get_blocked_ips(db: Session, limit: int = 50):
+    return db.query(models.BlockedIP).order_by(models.BlockedIP.created_at.desc()).limit(limit).all()
+
+def get_dashboard_metrics(db: Session):
+    total_threats = db.query(models.Event).count()
+    active_alerts = db.query(models.Event).filter(models.Event.event_type.like("%failed%")).count() # Simplified logic
+    blocked_count = db.query(models.BlockedIP).count()
+    
+    return {
+        "total_threats": total_threats,
+        "active_alerts": active_alerts,
+        "blocked_ips": blocked_count,
+        "system_health": "99.8%" # Mocked for now
+    }
+
+def get_connected_websites(db: Session):
+    from sqlalchemy import func
+    # Group by website_name and count events
+    results = db.query(
+        models.Event.website_name, 
+        func.count(models.Event.id).label('event_count')
+    ).filter(models.Event.website_name != None).group_by(models.Event.website_name).all()
+    
+    websites = [{"name": r[0], "event_count": r[1]} for r in results]
+    return {
+        "total_websites": len(websites),
+        "websites": websites
+    }

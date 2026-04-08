@@ -111,6 +111,6 @@ export function SimulatorControls({
   );
 }
 
-function cn(...classes: any[]) {
+function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }

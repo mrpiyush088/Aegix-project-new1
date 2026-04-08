@@ -26,3 +26,21 @@ def mark_user_verified(db: Session, email: str):
         db.commit()
         db.refresh(db_user)
     return db_user
+
+def increment_login_count(db: Session, email: str):
+    from datetime import datetime
+    db_user = get_user_by_email(db, email)
+    if db_user:
+        db_user.login_count += 1
+        db_user.last_login = datetime.now()
+        db.commit()
+        db.refresh(db_user)
+    return db_user
+
+def update_active_time(db: Session, email: str, minutes: int = 1):
+    db_user = get_user_by_email(db, email)
+    if db_user:
+        db_user.active_minutes += minutes
+        db.commit()
+        db.refresh(db_user)
+    return db_user

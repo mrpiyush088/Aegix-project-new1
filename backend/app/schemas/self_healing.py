@@ -1,6 +1,11 @@
 from pydantic import BaseModel, ConfigDict
+from typing import List, Optional
 from datetime import datetime
-from typing import List
+
+class ActionCreate(BaseModel):
+    action_type: str
+    target: str
+    status: str
 
 class ActionResponse(BaseModel):
     id: int

@@ -62,8 +62,10 @@ function LoginForm() {
 
       // Success
       localStorage.setItem("aegis_token", data.access_token);
+      localStorage.setItem("aegis_user_email", email);
       router.push("/dashboard");
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as Error;
       if (err.message === "EMAIL_UNVERIFIED") {
         setError("Your email is not verified. Please register again to receive a new OTP.");
       } else {

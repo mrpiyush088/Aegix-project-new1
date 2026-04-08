@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Eye, EyeOff, Loader2, Lock, Mail, User, ShieldCheck, ChevronRight, AlertTriangle } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, User, ShieldCheck, ChevronRight, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,7 +61,8 @@ export default function RegisterPage() {
       setEmail(mail);
       setFullName(name);
       setStep("VERIFY");
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as Error;
       setErrors({ global: err.message });
     } finally {
       setIsLoading(false);
@@ -92,7 +93,8 @@ export default function RegisterPage() {
       // Success
       console.log("AegisX Registration: Success. Transitioning to OTP verification.");
       router.push("/login?verified=true");
-    } catch (err: any) {
+    } catch (e) {
+      const err = e as Error;
       console.error("AegisX Verification Error:", err);
       setErrors({ otp: err.message });
     } finally {
@@ -180,7 +182,7 @@ export default function RegisterPage() {
               </div>
               <h1 className="text-2xl font-semibold tracking-tight text-white">Verify your Identity</h1>
               <p className="text-sm text-muted-foreground">
-                We've sent a 6-digit code to <span className="text-white font-medium">{email}</span>.
+                We&apos;ve sent a 6-digit code to <span className="text-white font-medium">{email}</span>.
               </p>
             </div>
 
@@ -207,11 +209,11 @@ export default function RegisterPage() {
                     animate={{ opacity: 1, y: 0 }}
                     className="text-xs font-semibold text-destructive flex items-center gap-1.5"
                   >
-                    <AlertTriangle className="h-3 w-3" />
+                    <TriangleAlert className="h-3 w-3" />
                     {errors.otp}
                   </motion.p>
                 )}
-                <p className="text-[11px] text-muted-foreground">Valid for 5 minutes. Check your spam folder if you don't see it.</p>
+                <p className="text-[11px] text-muted-foreground">Valid for 5 minutes. Check your spam folder if you don&apos;t see it.</p>
               </div>
 
               <Button type="submit" disabled={isLoading} className="w-full bg-aegis-cyan font-bold text-aegis-navy h-12">

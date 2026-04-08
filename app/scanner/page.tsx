@@ -104,7 +104,13 @@ export default function ScannerPage() {
       });
       const data = await res.json();
       
-      const mappedFindings = data.findings.map((f: any, i: number) => ({
+      interface FindingAPI {
+         issue_name: string;
+         severity: string;
+         description: string;
+         recommendation?: string;
+      }
+      const mappedFindings = data.findings.map((f: FindingAPI, i: number) => ({
          id: `f${i}`,
          title: f.issue_name,
          severity: f.severity.toLowerCase(),

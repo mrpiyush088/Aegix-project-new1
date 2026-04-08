@@ -54,7 +54,7 @@ export function SimulationLog({ logs }: SimulationLogProps) {
       </div>
 
       {/* Terminal Body */}
-      <ScrollArea className="flex-1 p-4 font-mono text-xs leading-relaxed" viewportRef={scrollRef}>
+      <ScrollArea className="flex-1 p-4 font-mono text-xs leading-relaxed" viewportRef={scrollRef as React.RefObject<HTMLDivElement>}>
         <div className="space-y-1.5">
           <AnimatePresence initial={false}>
             {logs.map((log) => (

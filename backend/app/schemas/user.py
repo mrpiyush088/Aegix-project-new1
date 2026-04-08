@@ -21,6 +21,9 @@ class User(UserBase):
     id: int
     is_active: bool
     is_verified: bool
+    login_count: int
+    active_minutes: int
+    last_login: Optional[datetime] = None
     created_at: datetime
 
     class Config:

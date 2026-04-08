@@ -7,6 +7,7 @@ import { SimulatorControls } from "@/components/simulator/SimulatorControls";
 import { SimulationLog, TacticalLog } from "@/components/simulator/SimulationLog";
 import { Separator } from "@/components/ui/separator";
 import { playAlertBeep } from "@/lib/sound";
+import { reportEvent } from "@/lib/aegisx";
 import { 
   Terminal, 
   Cpu, 
@@ -34,6 +35,7 @@ export default function SimulatorPage() {
     };
     setLogs(prev => [...prev].slice(-50).concat(newLog)); // Keep buffer clean
   }, []);
+
 
   const handleStart = (scenario: string) => {
     setIsRunning(true);
@@ -81,7 +83,25 @@ export default function SimulatorPage() {
         "PHASE 07: ACTIONS - DATA EXFILTRATION IN PROGRESS"
       ];
       
+      const eventTypes = [
+        "sim_weaponization",
+        "sim_delivery",
+        "sim_exploitation",
+        "sim_installation",
+        "sim_command_control",
+        "sim_actions_exfiltration"
+      ];
+
       addLog(phaseLogs[currentStage], "warning");
+      
+      // Report simulation step to backend for Dashboard visibility
+      if (currentStage >= 0 && currentStage < eventTypes.length) {
+        reportEvent("10.0.0.1", eventTypes[currentStage] as "login_failed" | "login_success" | "api_abuse", { 
+          scenario: "Tactical Emulation",
+          stage_index: currentStage.toString() 
+        }).catch(err => console.error("Sim report failed:", err));
+      }
+
       if (currentStage > 0) playAlertBeep(false);
 
     }, 3000);
@@ -186,22 +206,22 @@ export default function SimulatorPage() {
   );
 }
 
-function Card({ children, className }: any) {
+function Card({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <div className={cn("rounded-xl border border-aegis-border bg-aegis-surface/40", className)}>{children}</div>;
 }
-function CardHeader({ children, className }: any) {
+function CardHeader({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <div className={cn("p-6", className)}>{children}</div>;
 }
-function CardTitle({ children, className }: any) {
+function CardTitle({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <h3 className={cn("text-lg font-bold", className)}>{children}</h3>;
 }
-function CardContent({ children, className }: any) {
+function CardContent({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <div className={cn("px-6 pb-6", className)}>{children}</div>;
 }
-function Badge({ children, className, variant }: any) {
+function Badge({ children, className, variant }: { children?: React.ReactNode; className?: string; variant?: string }) {
   return <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold border", className)}>{children}</span>;
 }
 
-function cn(...classes: any[]) {
+function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }

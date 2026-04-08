@@ -5,6 +5,7 @@ import { Zap, ShieldCheck, ArrowRight, Cog, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useState } from "react";
+import { recordSelfHealingAction } from "@/lib/aegisx";
 
 const suggestedFixes = [
   { id: 1, problem: "HSTS Header Missing", solution: "Enforce HTTPS by adding the Strict-Transport-Security header to your server config.", icon: ShieldCheck },
@@ -16,13 +17,22 @@ export function RemediationSection() {
   const [fixedIds, setFixedIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleFix = (id: number) => {
-    if (fixedIds.includes(id)) return;
+  const handleFix = async (fix: typeof suggestedFixes[0]) => {
+    if (fixedIds.includes(fix.id)) return;
     setIsLoading(true);
-    setTimeout(() => {
-      setFixedIds(prev => [...prev, id]);
+    try {
+      // Simulate network delay
+      await new Promise(r => setTimeout(r, 1000));
+      
+      // Record real action in backend
+      await recordSelfHealingAction("apply_remediation", fix.problem, "success");
+      
+      setFixedIds(prev => [...prev, fix.id]);
+    } catch (err) {
+      console.error("Remediation failed:", err);
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -56,7 +66,7 @@ export function RemediationSection() {
               </div>
               <Button
                 size="sm"
-                onClick={() => handleFix(fix.id)}
+                onClick={() => handleFix(fix)}
                 disabled={isFixed || isLoading}
                 className={`w-full h-8 text-[11px] font-bold gap-2 transition-all ${
                   isFixed 

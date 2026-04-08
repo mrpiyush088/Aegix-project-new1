@@ -17,6 +17,10 @@ class Event(Base):
     api_key = Column(String, index=True, nullable=False)
     event_type = Column(String, index=True, nullable=False)
     ip_address = Column(String, index=True, nullable=False)
+    website_name = Column(String, index=True, nullable=True)
+    user_email = Column(String, index=True, nullable=True)
+    attempt_number = Column(Integer, default=1)
+    status = Column(String, index=True, nullable=True) # success / failed
     event_metadata = Column(JSON, nullable=True)  # Using JSON column for flex metadata
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

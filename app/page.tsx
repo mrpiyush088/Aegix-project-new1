@@ -5,19 +5,27 @@ import { Container } from "@/components/layout/container";
 
 /* ─── Animation variants ─────────────────────────────────────────────── */
 const fadeUp: Variants = {
-  hidden:  { opacity: 0, y: 24 },
-  visible: (delay = 0) => ({
+  hidden: { opacity: 0, y: 24 },
+  visible: (delay: number = 0) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1], delay },
+    transition: { 
+      duration: 0.7, 
+      ease: [0.22, 1, 0.36, 1], 
+      delay 
+    },
   }),
 };
 
 const fadeIn: Variants = {
-  hidden:  { opacity: 0 },
-  visible: (delay = 0) => ({
+  hidden: { opacity: 0 },
+  visible: (delay: number = 0) => ({
     opacity: 1,
-    transition: { duration: 0.9, ease: "easeOut", delay },
+    transition: { 
+      duration: 0.9, 
+      ease: "easeOut", 
+      delay 
+    },
   }),
 };
 

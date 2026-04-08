@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..schemas.self_healing import HealingDashboardResponse, ActionResponse
-from ..services.self_healing import get_recent_actions, get_system_status
+from ..schemas.self_healing import HealingDashboardResponse, ActionResponse, ActionCreate
+from ..services.self_healing import get_recent_actions, get_system_status, log_action
 
 router = APIRouter(
     tags=["Self Healing"]
@@ -22,3 +22,10 @@ def fetch_system_status(db: Session = Depends(get_db)):
         system_state=status,
         recent_defenses=actions
     )
+
+@router.post("/self-healing/actions", response_model=ActionResponse)
+def create_healing_action(action: ActionCreate, db: Session = Depends(get_db)):
+    log_action(db, action.action_type, action.target, action.status)
+    # Get the one we just created (simplified)
+    new_action = db.query(models.SelfHealingAction).order_by(models.SelfHealingAction.id.desc()).first()
+    return new_action

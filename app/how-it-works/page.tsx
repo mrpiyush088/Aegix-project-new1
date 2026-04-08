@@ -96,7 +96,7 @@ export default function HowItWorksPage() {
               </motion.div>
               <h1 className="text-5xl font-black tracking-tight text-white mb-2">How AegisX Works</h1>
               <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-                Understand the autonomous logic behind the world's most advanced self-healing security platform.
+                Understand the autonomous logic behind the world&apos;s most advanced self-healing security platform.
               </p>
             </div>
 

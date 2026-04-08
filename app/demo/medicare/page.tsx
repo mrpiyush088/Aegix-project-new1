@@ -20,6 +20,15 @@ export default function MedicareLoginPage() {
   const [attemptCount, setAttemptCount] = useState(0);
   const submitLock = useRef(false); // debounce guard
 
+  // Track page exit
+  useEffect(() => {
+    const handleExit = () => {
+      reportEvent(DEMO_IP, "user_exit", { method: "page_unload" }, APP_NAME, username || "anonymous", "success", 0);
+    };
+    window.addEventListener("beforeunload", handleExit);
+    return () => window.removeEventListener("beforeunload", handleExit);
+  }, [username]);
+
   /* ── Initial IP Check ─────────────────────────────────────────────── */
   useEffect(() => {
     const checkSecurity = async () => {
@@ -48,33 +57,46 @@ export default function MedicareLoginPage() {
     setLoginError("");
     setSubmitting(true);
 
-    // Simulate realistic 600ms processing delay
-    await new Promise(r => setTimeout(r, 600));
+    // Add small delay simulation (500ms–1s)
+    await new Promise(r => setTimeout(r, 500 + Math.random() * 500));
+
+    // Check valid credentials
+    if (username === "patient@hospital.com" && password === "123456") {
+      await reportEvent(DEMO_IP, "login_success", { method: "manual_login" }, APP_NAME, username, "success", attemptCount + 1);
+      window.location.href = "/demo/medicare/dashboard";
+      return;
+    }
 
     try {
-      const data = await reportEvent(DEMO_IP, "login_failed", {
-        user: username,
-        application: APP_NAME,
-      });
-
       const newCount = attemptCount + 1;
       setAttemptCount(newCount);
+
+      const data = await reportEvent(
+        DEMO_IP, 
+        "login_attempt", 
+        { method: "brute_force_demo" }, 
+        APP_NAME, 
+        username, 
+        "failed", 
+        newCount
+      );
 
       if (data.is_blocked) {
         setIsBlocked(true);
       } else {
+        const remaining = 3 - newCount;
         setLoginError(
-          newCount >= 2
-            ? `Warning: ${3 - newCount} attempt(s) remaining before your IP is blocked by AegisX.`
-            : "Invalid patient credentials. Please verify your details."
+          newCount >= 1
+            ? `[AegisX Warning]: Unauthorized access attempt detected. ${remaining} attempts remaining before IP ${DEMO_IP} is blocked.`
+            : "Invalid patient credentials"
         );
       }
     } catch {
       if (backendDown) {
-        setLoginError("Security services temporarily unavailable. Try again later.");
+        setLoginError("System unavailable. Try again later.");
       } else {
         setBackendDown(true);
-        setLoginError("Unable to reach AegisX security engine. System offline.");
+        setLoginError("System unavailable. Try again later.");
       }
     } finally {
       setSubmitting(false);
@@ -94,7 +116,7 @@ export default function MedicareLoginPage() {
       >
         <ShieldCheck className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
         <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-          Protected by <span className="text-slate-700">AegisX</span>
+          Protected by <span className="text-slate-700">AegisX Autonomous SOC</span>
         </span>
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
       </motion.div>
@@ -108,7 +130,7 @@ export default function MedicareLoginPage() {
       >
         <Info className="w-4 h-4 shrink-0 mt-0.5" />
         <p className="text-[12px] leading-relaxed font-medium">
-          <span className="font-bold">Demo Mode:</span> Try logging in 3 times with any credentials to simulate an attack. AegisX will detect the brute-force pattern and automatically block access.
+          <span className="font-bold">Demo Mode:</span> Try logging in multiple times to simulate attack detection
         </p>
       </motion.div>
 
@@ -158,33 +180,8 @@ export default function MedicareLoginPage() {
             <p className="text-[12px] text-slate-400 font-medium">Verifying security clearance…</p>
           </div>
 
-        ) : isBlocked ? (
-          /* ── Blocked State ──────────────────────────────────────── */
-          <AnimatePresence mode="wait">
-            <motion.div
-              key="blocked"
-              initial={{ opacity: 0, scale: 0.95, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              className="flex flex-col items-center text-center space-y-4"
-            >
-              <div className="w-full bg-red-50 rounded-2xl border border-red-200/70 p-6 space-y-3">
-                <h3 className="font-bold text-[17px] text-red-800">Access Blocked by AegisX</h3>
-                <p className="text-[13px] text-red-600/80 leading-relaxed">
-                  Your IP address has been flagged and blocked by the AegisX Autonomous Security Engine due to multiple failed authentication attempts.
-                </p>
-                <div className="mt-2 flex items-center justify-center gap-2 bg-red-100/60 border border-red-200/50 px-3 py-2 rounded-xl">
-                  <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider font-mono">IP: {DEMO_IP}</span>
-                  <span className="text-[11px] text-red-500">— Permanently Blocked</span>
-                </div>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                This action has been logged in the AegisX SOC dashboard. Contact your security administrator to restore access.
-              </p>
-            </motion.div>
-          </AnimatePresence>
-
         ) : (
-          /* ── Login Form ─────────────────────────────────────────── */
+          /* ── Login Form & Blocked State ──────────────────────────── */
           <AnimatePresence mode="wait">
             <motion.form
               key="form"
@@ -194,10 +191,33 @@ export default function MedicareLoginPage() {
               animate={{ opacity: 1 }}
             >
               <AnimatePresence>
-                {loginError && (
+                {isBlocked && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 6 }}
+                    className="flex flex-col items-center text-center space-y-4 pb-4"
+                  >
+                    <div className="w-full bg-red-50 rounded-2xl border border-red-200/70 p-6 space-y-3">
+                      <h3 className="font-bold text-[17px] text-red-800 flex justify-center items-center gap-2">
+                        <AlertCircle className="w-5 h-5" /> Access Blocked
+                      </h3>
+                      <p className="text-[14px] text-red-600/90 leading-relaxed font-semibold">
+                        Access restricted due to security policy
+                      </p>
+                      <div className="mt-2 flex items-center justify-center gap-2 bg-red-100/60 border border-red-200/50 px-3 py-2 rounded-xl">
+                        <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider font-mono">IP: {DEMO_IP}</span>
+                        <span className="text-[11px] text-red-500">— Permanently Blocked</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {loginError && !isBlocked && (
                   <motion.div
                     initial={{ opacity: 0, y: -6, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: "auto" }}
+                    animate={{ opacity: 1, y: 0, height: "auto", x: [-10, 10, -10, 10, 0] }}
+                    transition={{ duration: 0.4 }}
                     exit={{ opacity: 0, y: -4, height: 0 }}
                     className="overflow-hidden"
                   >
@@ -225,7 +245,7 @@ export default function MedicareLoginPage() {
                     required
                     value={username}
                     onChange={e => setUsername(e.target.value)}
-                    disabled={submitting}
+                    disabled={submitting || isBlocked}
                     className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all font-medium text-[15px] text-slate-900 placeholder:text-slate-400 placeholder:font-normal disabled:opacity-50"
                     placeholder="patient@medicare.local"
                   />
@@ -244,7 +264,7 @@ export default function MedicareLoginPage() {
                     required
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    disabled={submitting}
+                    disabled={submitting || isBlocked}
                     className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all text-slate-900 font-medium text-[15px] placeholder:text-slate-400 placeholder:font-normal disabled:opacity-50"
                     placeholder="••••••••••••"
                   />
@@ -254,7 +274,7 @@ export default function MedicareLoginPage() {
               {/* Submit */}
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || isBlocked}
                 className="relative w-full bg-slate-900 hover:bg-black disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3.5 rounded-xl transition-all mt-6 active:scale-[0.98] overflow-hidden group flex items-center justify-center gap-2"
               >
                 {submitting ? (
