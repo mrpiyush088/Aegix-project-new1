@@ -1,0 +1,258 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ShieldCheck, ShieldAlert, Lock, User, Loader2, AlertCircle, Info, ShoppingBag } from "lucide-react";
+import { checkIP, reportEvent } from "@/lib/aegisx";
+
+const DEMO_IP = "10.20.30.99"; // Different IP from Medicare for separate demo story
+const APP_NAME = "ShopSecure";
+
+export default function ShopSecurePage() {
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [backendDown, setBackendDown] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [attemptCount, setAttemptCount] = useState(0);
+  const submitLock = useRef(false);
+
+  useEffect(() => {
+    const checkSecurity = async () => {
+      try {
+        const data = await checkIP(DEMO_IP);
+        if (data.is_blocked) setIsBlocked(true);
+      } catch {
+        setBackendDown(true);
+      } finally {
+        setPageLoading(false);
+      }
+    };
+    checkSecurity();
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBlocked || submitting || submitLock.current) return;
+
+    submitLock.current = true;
+    setTimeout(() => { submitLock.current = false; }, 1500);
+
+    setLoginError("");
+    setSubmitting(true);
+    await new Promise(r => setTimeout(r, 700));
+
+    try {
+      const data = await reportEvent(DEMO_IP, "login_failed", {
+        user: email,
+        application: APP_NAME,
+      });
+
+      const newCount = attemptCount + 1;
+      setAttemptCount(newCount);
+
+      if (data.is_blocked) {
+        setIsBlocked(true);
+      } else {
+        setLoginError(
+          newCount >= 2
+            ? `Warning: ${3 - newCount} attempt(s) remaining before AegisX blocks your IP.`
+            : "Incorrect email or password. Please try again."
+        );
+      }
+    } catch {
+      setBackendDown(true);
+      setLoginError("Security services temporarily unavailable. Try again later.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-white to-indigo-50/40 flex flex-col justify-center items-center py-12 px-4 font-sans text-slate-800">
+
+      {/* AegisX Security Badge */}
+      <motion.div
+        initial={{ y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="fixed top-6 right-6 bg-white shadow-lg shadow-slate-200/80 border border-slate-100 px-4 py-2.5 rounded-full flex items-center gap-2.5 z-50"
+      >
+        <ShieldCheck className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
+        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+          Protected by <span className="text-slate-700">AegisX</span>
+        </span>
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      </motion.div>
+
+      {/* Demo Hint Banner */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5 }}
+        className="mb-6 flex items-start gap-2.5 bg-violet-50 border border-violet-200/70 text-violet-700 px-4 py-3 rounded-2xl max-w-[400px] w-full"
+      >
+        <Info className="w-4 h-4 shrink-0 mt-0.5" />
+        <p className="text-[12px] leading-relaxed font-medium">
+          <span className="font-bold">Demo Mode:</span> Try logging in 3 times to simulate a credential stuffing attack. AegisX will detect and block your IP automatically.
+        </p>
+      </motion.div>
+
+      {/* Main Card */}
+      <motion.div
+        initial={{ scale: 0.96, opacity: 0, y: 12 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 200, damping: 20 }}
+        className={`bg-white p-8 sm:p-10 rounded-3xl max-w-[400px] w-full relative overflow-hidden transition-all duration-500 ${
+          isBlocked
+            ? "shadow-[0_0_40px_rgba(239,68,68,0.2),0_8px_30px_rgba(0,0,0,0.06)] border-2 border-red-300"
+            : "shadow-[0_8px_40px_rgba(139,92,246,0.08),0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100"
+        }`}
+      >
+        <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${isBlocked ? "from-red-400 to-red-600" : "from-violet-500 via-purple-500 to-indigo-500"} transition-all duration-700`} />
+
+        {/* Logo */}
+        <div className="flex justify-center mb-5 mt-2">
+          <motion.div
+            animate={isBlocked ? { rotate: [0, -5, 5, -5, 0] } : {}}
+            transition={{ duration: 0.5 }}
+            className={`h-14 w-14 rounded-2xl flex items-center justify-center shadow-inner border ${
+              isBlocked ? "bg-red-50 border-red-200/50" : "bg-gradient-to-br from-violet-100 to-indigo-100 border-violet-200/50"
+            }`}
+          >
+            {isBlocked
+              ? <ShieldAlert className="w-7 h-7 text-red-500" />
+              : <ShoppingBag className="w-7 h-7 text-violet-600" />
+            }
+          </motion.div>
+        </div>
+
+        <h1 className="text-2xl font-extrabold text-center text-slate-900 mb-1">{APP_NAME}</h1>
+        <p className="text-center text-slate-400 text-sm mb-8 font-medium">Secure Customer Login</p>
+
+        {pageLoading ? (
+          <div className="h-44 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-violet-500" />
+            <p className="text-[12px] text-slate-400 font-medium">Verifying security clearance…</p>
+          </div>
+
+        ) : isBlocked ? (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key="blocked"
+              initial={{ opacity: 0, scale: 0.95, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="flex flex-col items-center text-center space-y-4"
+            >
+              <div className="w-full bg-red-50 rounded-2xl border border-red-200/70 p-6 space-y-3">
+                <h3 className="font-bold text-[17px] text-red-800">Access Blocked by AegisX</h3>
+                <p className="text-[13px] text-red-600/80 leading-relaxed">
+                  AegisX has detected a credential stuffing attack from your IP address and has initiated an automatic block to protect this platform.
+                </p>
+                <div className="mt-2 flex items-center justify-center gap-2 bg-red-100/60 border border-red-200/50 px-3 py-2 rounded-xl">
+                  <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider font-mono">IP: {DEMO_IP}</span>
+                  <span className="text-[11px] text-red-500">— Blocked</span>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                This incident has been logged and escalated to the AegisX Autonomous SOC.
+              </p>
+            </motion.div>
+          </AnimatePresence>
+
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.form
+              key="form"
+              onSubmit={handleLogin}
+              className="space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <AnimatePresence>
+                {loginError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, height: 0 }}
+                    animate={{ opacity: 1, y: 0, height: "auto" }}
+                    exit={{ opacity: 0, y: -4, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className={`flex items-start gap-2 px-4 py-3 rounded-xl text-[13px] font-medium border ${
+                      loginError.includes("Warning")
+                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : "bg-red-50 text-red-600 border-red-100"
+                    }`}>
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{loginError}</span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pl-1">Email Address</label>
+                <div className="relative group">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[17px] h-[17px] text-slate-400 group-focus-within:text-violet-500 transition-colors" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    disabled={submitting}
+                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-500/10 transition-all font-medium text-[15px] text-slate-900 placeholder:text-slate-400 placeholder:font-normal disabled:opacity-50"
+                    placeholder="you@example.com"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pl-1">Password</label>
+                <div className="relative group">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[17px] h-[17px] text-slate-400 group-focus-within:text-violet-500 transition-colors" />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    disabled={submitting}
+                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-500/10 transition-all text-slate-900 font-medium text-[15px] placeholder:text-slate-400 placeholder:font-normal disabled:opacity-50"
+                    placeholder="••••••••••••"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="relative w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3.5 rounded-xl transition-all mt-6 active:scale-[0.98] flex items-center justify-center gap-2"
+              >
+                {submitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying…</span></>
+                ) : (
+                  <span>Sign In</span>
+                )}
+              </button>
+            </motion.form>
+          </AnimatePresence>
+        )}
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.8 }}
+        className="mt-6 flex flex-col items-center gap-2"
+      >
+        <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Real-time Threat Monitoring Enabled</span>
+        </div>
+        <p className="text-[11px] text-slate-400/70 text-center max-w-[300px] leading-relaxed">
+          All login activity is logged by AegisX and analyzed for suspicious patterns.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
